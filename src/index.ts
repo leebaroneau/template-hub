@@ -116,15 +116,11 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
 
   app.use(
     "/attribution",
-    createAttributionPublicRouter({
-      allowedOrigins: config.attributionAllowedOrigins,
-    }),
+    createAttributionPublicRouter(),
   );
   app.use(
     "/api/v1/attribution",
-    createAttributionApiRouter({
-      allowedOrigins: config.attributionAllowedOrigins,
-    }),
+    createAttributionApiRouter(),
   );
   app.use("/admin", createAdminRouter(adminBackend, accessStore, appInstallStore, connectorRegistry, accountStore, googleLinker, googleEnumerator, facebookEnumerator, shopifyStore, coolifyClient));
   app.use("/api/v1", createGatewayApiRouter({ backend: adminBackend, accessStore, appInstallStore, shopifyStore, connectorRegistry, mcpConnectionBaseUrl: config.mcpConnectionBaseUrl }));

@@ -73,7 +73,7 @@ The gateway owns shared, cross-site attribution plumbing:
 - `POST /api/v1/attribution/events` accepts anonymous browser events.
 - `POST /api/v1/attribution/leads` accepts known lead payloads for a future server-side CRM connector.
 
-Set `ATTRIBUTION_ALLOWED_ORIGINS` to the comma-separated storefront and app origins allowed to post attribution payloads. The browser SDK contains no CRM or Coolify credentials.
+The browser SDK contains no CRM or Coolify credentials. Cross-origin browser posting policy is intentionally left undecided in this first gateway pass.
 
 The admin dashboard can also show the current Coolify runtime inventory in the Runtime view. Configure it with a read-scoped Coolify token:
 

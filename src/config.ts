@@ -30,7 +30,6 @@ export interface GatewayConfig {
   shopifyOAuth?: ShopifyOAuthConfig;
   facebookOAuth?: FacebookOAuthConfig;
   googleAdsDevToken?: string;
-  attributionAllowedOrigins: string[];
   coolifyApiBaseUrl?: string;
   coolifyApiToken?: string;
   coolifyDashboardUrl?: string;
@@ -219,7 +218,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   shopifyOAuth: parseShopifyOAuthConfig(env),
   facebookOAuth: parseFacebookOAuthConfig(env),
   googleAdsDevToken: optionalEnv(env, "GOOGLE_ADS_DEVELOPER_TOKEN"),
-  attributionAllowedOrigins: parseCommaList(env.ATTRIBUTION_ALLOWED_ORIGINS) ?? [],
   coolifyApiBaseUrl: optionalEnv(env, "COOLIFY_API_BASE_URL"),
   coolifyApiToken: optionalEnv(env, "COOLIFY_API_TOKEN"),
   coolifyDashboardUrl: optionalEnv(env, "COOLIFY_DASHBOARD_URL"),

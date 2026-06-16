@@ -27,7 +27,6 @@ function testConfig(): GatewayConfig {
     sessionTtlSeconds: 60,
     adminDataSource: "fixture",
     gatewayStorePath: path.join(dir, "gateway.sqlite"),
-    attributionAllowedOrigins: ["https://koenigmachinery.com.au"],
   };
 }
 
@@ -43,11 +42,10 @@ describe("attribution routes", () => {
     expect(res.text).not.toMatch(/CRM|TOKEN|SECRET|API_KEY/i);
   });
 
-  it("accepts anonymous browser events and applies CORS for allowed storefronts", async () => {
+  it("accepts anonymous browser events", async () => {
     const app = createApp(testConfig());
     const res = await request(app)
       .post("/api/v1/attribution/events")
-      .set("Origin", "https://koenigmachinery.com.au")
       .send({
         brand: "koenig",
         site: "koenigmachinery.com.au",
@@ -69,9 +67,6 @@ describe("attribution routes", () => {
       status: "accepted",
       eventId: "quote_started_0123456789abcdef",
     });
-    expect(res.headers["access-control-allow-origin"]).toBe(
-      "https://koenigmachinery.com.au",
-    );
   });
 
   it("rejects PII in anonymous event properties", async () => {

@@ -10,7 +10,6 @@ import {
 } from "./validation.js";
 
 export interface AttributionRouterOptions {
-  allowedOrigins?: string[];
   crmConnector?: AttributionCrmConnector;
 }
 
@@ -29,7 +28,6 @@ export function createAttributionApiRouter(
   const crmConnector = options.crmConnector ?? noopCrmConnector;
 
   router.use(express.json({ limit: "64kb" }));
-  router.use(applyAttributionCors(options.allowedOrigins ?? []));
 
   router.options("*", (_req: Request, res: Response) => {
     res.status(204).send();
@@ -68,36 +66,13 @@ export function createAttributionApiRouter(
   return router;
 }
 
-export function createAttributionPublicRouter(
-  options: AttributionRouterOptions = {},
-): express.Router {
+export function createAttributionPublicRouter(): express.Router {
   const router = express.Router();
-  router.use(applyAttributionCors(options.allowedOrigins ?? []));
   router.get("/v1.js", getAttributionSdk);
   router.options("/v1.js", (_req: Request, res: Response) => {
     res.status(204).send();
   });
   return router;
-}
-
-function applyAttributionCors(allowedOrigins: string[]) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const origin = req.headers.origin;
-    if (
-      typeof origin === "string" &&
-      (allowedOrigins.includes("*") || allowedOrigins.includes(origin))
-    ) {
-      res.setHeader("access-control-allow-origin", origin);
-      res.setHeader("vary", "origin");
-    }
-
-    res.setHeader(
-      "access-control-allow-headers",
-      "content-type, x-requested-with",
-    );
-    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-    next();
-  };
 }
 
 function handleAttributionError(

@@ -30,6 +30,9 @@ export interface GatewayConfig {
   shopifyOAuth?: ShopifyOAuthConfig;
   facebookOAuth?: FacebookOAuthConfig;
   googleAdsDevToken?: string;
+  coolifyApiBaseUrl?: string;
+  coolifyApiToken?: string;
+  coolifyDashboardUrl?: string;
 }
 
 function requireEnv(env: NodeJS.ProcessEnv, name: string): string {
@@ -211,9 +214,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
       companyDomain: optionalEnv(env, "PIPEDRIVE_COMPANY_DOMAIN"),
       allowWrites: parseBoolean(env.PIPEDRIVE_FACADE_ALLOW_WRITES)
     },
-    googleOAuth: parseGoogleOAuthConfig(env),
-    shopifyOAuth: parseShopifyOAuthConfig(env),
-    facebookOAuth: parseFacebookOAuthConfig(env),
-    googleAdsDevToken: optionalEnv(env, "GOOGLE_ADS_DEVELOPER_TOKEN"),
-  };
+  googleOAuth: parseGoogleOAuthConfig(env),
+  shopifyOAuth: parseShopifyOAuthConfig(env),
+  facebookOAuth: parseFacebookOAuthConfig(env),
+  googleAdsDevToken: optionalEnv(env, "GOOGLE_ADS_DEVELOPER_TOKEN"),
+  coolifyApiBaseUrl: optionalEnv(env, "COOLIFY_API_BASE_URL"),
+  coolifyApiToken: optionalEnv(env, "COOLIFY_API_TOKEN"),
+  coolifyDashboardUrl: optionalEnv(env, "COOLIFY_DASHBOARD_URL"),
+};
 }

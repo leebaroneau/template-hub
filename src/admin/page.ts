@@ -24,8 +24,9 @@ export function renderAdminPage(): string {
           <button class="nav-link" type="button" data-view="brands">Brands</button>
           <button class="nav-link" type="button" data-view="connectors">Connectors</button>
           <button class="nav-link" type="button" data-view="api-access">API Access</button>
-          <button class="nav-link" type="button" data-view="audit">Audit</button>
           <button class="nav-link" type="button" data-view="apps">Apps</button>
+          <button class="nav-link" type="button" data-view="runtime">Runtime</button>
+          <button class="nav-link" type="button" data-view="audit">Audit</button>
         </nav>
       </aside>
       <main class="admin-main">

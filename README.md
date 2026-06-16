@@ -65,6 +65,26 @@ Open `http://localhost:3000/admin`.
 Fixture mode proves the operator workflow: brands, regions, connections,
 backend options, API clients, mock key rotation/revocation, and audit.
 
+## Attribution and Runtime Inventory
+
+The gateway owns shared, cross-site attribution plumbing:
+
+- `GET /attribution/v1.js` serves the public browser SDK.
+- `POST /api/v1/attribution/events` accepts anonymous browser events.
+- `POST /api/v1/attribution/leads` accepts known lead payloads for a future server-side CRM connector.
+
+The browser SDK contains no CRM or Coolify credentials. Cross-origin browser posting policy is intentionally left undecided in this first gateway pass.
+
+The admin dashboard can also show the current Coolify runtime inventory in the Runtime view. Configure it with a read-scoped Coolify token:
+
+```bash
+export COOLIFY_API_BASE_URL=https://coolify.haverford.au/api/v1
+export COOLIFY_API_TOKEN=<read-scoped-token>
+export COOLIFY_DASHBOARD_URL=https://coolify.haverford.au
+```
+
+The token is used server-side only; `/admin/api/coolify/resources` returns normalized resource metadata, not raw Coolify payloads.
+
 Use `fixture-overlay` for local persistence without a running Haverford Dev API:
 
 ```bash

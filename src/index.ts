@@ -10,6 +10,11 @@ import { createAdminRouter } from "./admin/routes.js";
 import type { GatewayConnectionBackend } from "./admin/types.js";
 import { GatewayAccessStore } from "./access/store.js";
 import { createGatewayApiRouter } from "./api/routes.js";
+import {
+  createAttributionApiRouter,
+  createAttributionPublicRouter,
+} from "./attribution/routes.js";
+import { CoolifyClient } from "./coolify/client.js";
 import { createGatewayMcpV1Router } from "./mcp-v1/routes.js";
 import { createGatewayConnectionMcpRouter } from "./mcp-v1/connection-routes.js";
 import { GoogleOAuthAdapter } from "./google-oauth/adapter.js";
@@ -58,6 +63,11 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
     : undefined;
   const appInstallStore = new GatewayAppInstallStore(config.gatewayStorePath);
   const accountStore = new GatewayAccountStore(config.gatewayStorePath);
+  const coolifyClient = new CoolifyClient({
+    apiBaseUrl: config.coolifyApiBaseUrl,
+    apiToken: config.coolifyApiToken,
+    dashboardUrl: config.coolifyDashboardUrl,
+  });
 
   const connectorRegistry = new ConnectorAdapterRegistry();
   // Register in priority order: first-registered = highest priority in resolution chain.
@@ -104,7 +114,15 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
     ? new GooglePropertyEnumerator(googleAdapter, accountStore, googleStore, config.googleAdsDevToken)
     : undefined;
 
-  app.use("/admin", createAdminRouter(adminBackend, accessStore, appInstallStore, connectorRegistry, accountStore, googleLinker, googleEnumerator, facebookEnumerator, shopifyStore));
+  app.use(
+    "/attribution",
+    createAttributionPublicRouter(),
+  );
+  app.use(
+    "/api/v1/attribution",
+    createAttributionApiRouter(),
+  );
+  app.use("/admin", createAdminRouter(adminBackend, accessStore, appInstallStore, connectorRegistry, accountStore, googleLinker, googleEnumerator, facebookEnumerator, shopifyStore, coolifyClient));
   app.use("/api/v1", createGatewayApiRouter({ backend: adminBackend, accessStore, appInstallStore, shopifyStore, connectorRegistry, mcpConnectionBaseUrl: config.mcpConnectionBaseUrl }));
   app.use(
     "/mcp/v1/connections/:connectionId",

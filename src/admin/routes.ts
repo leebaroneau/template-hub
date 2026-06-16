@@ -9,6 +9,7 @@ import type { GooglePropertyEnumerator } from "../google-oauth/enumerator.js";
 import type { FacebookPropertyEnumerator } from "../facebook-oauth/enumerator.js";
 import { facebookConnectorBinding } from "../facebook-oauth/types.js";
 import type { GatewayShopifyStore } from "../shopify-oauth/store.js";
+import type { CoolifyInventoryProvider } from "../coolify/types.js";
 import { googleConnectorBinding } from "../google-oauth/types.js";
 import { statusCodeForAdminError } from "./backend-error.js";
 import { adminClientScript } from "./client-script.js";
@@ -126,7 +127,8 @@ export function createAdminRouter(
   googleLinker?: GoogleAccountLinker,
   googleEnumerator?: GooglePropertyEnumerator,
   facebookEnumerator?: FacebookPropertyEnumerator,
-  shopifyStore?: GatewayShopifyStore
+  shopifyStore?: GatewayShopifyStore,
+  coolifyInventory?: CoolifyInventoryProvider,
 ): express.Router {
   const router = express.Router();
 
@@ -647,6 +649,30 @@ export function createAdminRouter(
     try {
       noStore(res);
       res.json({ installs: appInstallStore?.listInstalls() ?? [] });
+    } catch (error) {
+      sendError(res, error);
+    }
+  });
+
+  router.get("/api/coolify/resources", async (_req: Request, res: Response) => {
+    try {
+      noStore(res);
+      if (!coolifyInventory) {
+        res.json({
+          configured: false,
+          fetchedAt: new Date().toISOString(),
+          resources: [],
+          counts: {
+            total: 0,
+            byType: {},
+            byStatus: {},
+          },
+          error: "Coolify inventory provider is not configured.",
+        });
+        return;
+      }
+
+      res.json(await coolifyInventory.getInventory());
     } catch (error) {
       sendError(res, error);
     }

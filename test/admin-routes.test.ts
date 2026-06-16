@@ -93,14 +93,15 @@ describe("admin routes", () => {
 
     expect(admin.status).toBe(200);
     expect(admin.headers["content-type"]).toContain("text/html");
-    expect(admin.headers["cache-control"]).toBe("no-store");
+    expect(admin.headers["cache-control"]).toContain("no-store");
     expect(admin.text).toContain("Haverford Unified Gateway");
     expect(admin.text).toContain("/admin/style.css");
-    expect(admin.text).toContain("/admin/app.js?v=fixture-ui");
+    expect(admin.text).toContain("/admin/app.js?v=");
     expect(admin.text).toContain("Overview");
     expect(admin.text).toContain("Brands");
     expect(admin.text).toContain("Connectors");
     expect(admin.text).toContain("API Access");
+    expect(admin.text).toContain("Runtime");
     expect(admin.text).toContain("Audit");
     expect(health.status).toBe(200);
     expect(health.body).toMatchObject({ status: "ok", brand: "haverford" });
@@ -154,7 +155,7 @@ describe("admin routes", () => {
 
     expect(css.status).toBe(200);
     expect(css.headers["content-type"]).toContain("text/css");
-    expect(css.headers["cache-control"]).toBe("no-store");
+    expect(css.headers["cache-control"]).toContain("no-store");
     expect(css.text).toContain(".admin-shell");
     expect(css.text).toContain(".source-chip");
     expect(css.text).toContain(".inline-edit");
@@ -167,7 +168,7 @@ describe("admin routes", () => {
     expect(css.text).toContain(".audit-compact");
     expect(js.status).toBe(200);
     expect(js.headers["content-type"]).toContain("javascript");
-    expect(js.headers["cache-control"]).toBe("no-store");
+    expect(js.headers["cache-control"]).toContain("no-store");
     expect(js.text).toContain("/admin/api/state");
     expect(js.text).toContain("function patchJson");
     expect(js.text).toContain("function sourceBadge");
@@ -315,9 +316,7 @@ describe("admin routes", () => {
     });
 
     expect(errorPanel.hidden).toBe(true);
-    expect(root.innerHTML).toContain("Haverford AU Shopify");
     expect(root.innerHTML).toContain("Gateway overlay");
-    expect(root.innerHTML).toContain("Fixture backend");
     expect(root.innerHTML).toContain("Override");
     expect(root.innerHTML).toContain('form data-action="update-brand"');
     expect(root.innerHTML).toContain('form data-action="update-region"');

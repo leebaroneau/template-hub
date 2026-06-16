@@ -26,7 +26,8 @@ function adminClientApp() {
     selectedRegionId: string | null;
     selectedConnectorId: string | null;
     secretReveal: SecretReveal | null;
-    appInstalls?: Item[];
+  appInstalls?: Item[];
+  runtimeInventory?: Item;
     allConnectors?: Item[];
     accounts?: Item[];
     googleAccounts?: Item[];
@@ -39,8 +40,9 @@ function adminClientApp() {
 
   const root = document.getElementById("app-root") as HTMLElement | null;
   const errorPanel = document.getElementById("app-error") as HTMLElement | null;
-  const validViews = ["overview","brands","connectors","api-access","audit","apps"];
-  const hashView = location.hash.replace(/^#/, "");
+  const browserWindow = typeof window !== "undefined" ? (window as any) : {};
+  const validViews = ["overview","brands","connectors","api-access","audit","apps","runtime"];
+  const hashView = typeof location !== "undefined" ? location.hash.replace(/^#/, "") : "";
   const uiState: UiState = {
     data: null,
     view: validViews.includes(hashView) ? hashView : "overview",
@@ -73,20 +75,20 @@ function adminClientApp() {
 
   // Keep in sync with src/google-oauth/types.ts googleConnectorBinding.
   if (typeof window !== "undefined") {
-    (window as any).__googleConnectorBinding = {
+    browserWindow.__googleConnectorBinding = {
       "google-analytics-4":      { product: "ga4",             configKey: "property_id" },
       "google-search-console":   { product: "gsc",             configKey: "site_url" },
       "google-ads":              { product: "google_ads",      configKey: "customer_id" },
       "merchant-center":         { product: "merchant_center", configKey: "merchant_center_id" },
       "google-business-profile": { product: "google_business", configKey: "location_name" }
     };
-    (window as any).__facebookConnectorBinding = {
+    browserWindow.__facebookConnectorBinding = {
       "facebook-page":     { product: "facebook_page",     configKey: "page_id" },
       "meta-ads":          { product: "meta_ads",          configKey: "ad_account_id" },
       "instagram-account": { product: "instagram_account", configKey: "instagram_account_id" },
       "meta-leads":        { product: "meta_leads",        configKey: "page_id" }
     };
-    (window as any).__shopifyConnectorBinding = {
+    browserWindow.__shopifyConnectorBinding = {
       "shopify": { configKey: "shop_domain" }
     };
   }
@@ -305,13 +307,13 @@ function adminClientApp() {
     uiState.oauthLinks = (linksRes.links as Item[] | undefined) ?? [];
     uiState.shopifyStores = (shopifyRes.stores as Item[] | undefined) ?? [];
     // Restore drawer state if returning from OAuth redirect
-    const urlParams = typeof window !== "undefined" && window.location
-      ? new URLSearchParams(window.location.search)
+    const urlParams = browserWindow.location
+      ? new URLSearchParams(browserWindow.location.search)
       : new URLSearchParams();
     const oauthAccount = urlParams.get("oauth_account");
     const oauthError = urlParams.get("oauth_error");
-    if ((oauthAccount !== null || oauthError !== null) && typeof window !== "undefined" && window.history) {
-      window.history.replaceState({}, "", "/admin");
+    if ((oauthAccount !== null || oauthError !== null) && browserWindow.history) {
+      browserWindow.history.replaceState({}, "", "/admin");
     }
     if (oauthError) {
       showError(`OAuth failed: ${oauthError}`);
@@ -371,9 +373,9 @@ function adminClientApp() {
     function renderRow(connection: any) {
       const connector = connectorFor(connection);
       const slug = String(connector?.slug ?? "");
-      const binding = (window as any).__googleConnectorBinding?.[slug]
-        ?? (window as any).__facebookConnectorBinding?.[slug]
-        ?? (window as any).__shopifyConnectorBinding?.[slug];
+      const binding = browserWindow.__googleConnectorBinding?.[slug]
+        ?? browserWindow.__facebookConnectorBinding?.[slug]
+        ?? browserWindow.__shopifyConnectorBinding?.[slug];
       const configKey = binding?.configKey;
       const cfg: Record<string, any> = (connection.configSummary ?? {});
       let propertyPrimary = "";
@@ -465,7 +467,7 @@ function adminClientApp() {
 
   function renderGoogleAccountsPanel(): string {
     const accounts: Item[] = uiState.googleAccounts ?? [];
-    const hasGoogle = Object.keys((window as any).__googleConnectorBinding ?? {}).length > 0;
+    const hasGoogle = Object.keys(browserWindow.__googleConnectorBinding ?? {}).length > 0;
     if (!hasGoogle) return "";
     const rows = accounts.map((a) => {
       const email = h(String(a.externalAccountId ?? a.displayName ?? a.id));
@@ -505,7 +507,7 @@ function adminClientApp() {
 
   function renderFacebookAccountsPanel(): string {
     const accounts: Item[] = (uiState.accounts ?? []).filter((a) => a.service === "facebook");
-    const hasFacebook = Object.keys((window as any).__facebookConnectorBinding ?? {}).length > 0;
+    const hasFacebook = Object.keys(browserWindow.__facebookConnectorBinding ?? {}).length > 0;
     if (!hasFacebook) return "";
     const rows = accounts.map((a) => {
       const name = h(String(a.displayName ?? a.externalAccountId ?? a.id));
@@ -548,7 +550,7 @@ function adminClientApp() {
 
   function renderShopifyStoresPanel(): string {
     const stores: Item[] = uiState.shopifyStores ?? [];
-    const hasShopify = Object.keys((window as any).__shopifyConnectorBinding ?? {}).length > 0;
+    const hasShopify = Object.keys(browserWindow.__shopifyConnectorBinding ?? {}).length > 0;
     if (!hasShopify) return "";
     const rows = stores.map((s) => {
       const domain = h(String(s.shop ?? s.id ?? ""));
@@ -881,9 +883,9 @@ function adminClientApp() {
     const backendOptions = ((connector?.backendOptions ?? ["native"]) as string[]).filter(Boolean);
     const authMode = String(connector?.authMode ?? "none");
     const connectorSlug = String(connector?.slug ?? "");
-    const pickerConfigKey = ((window as any).__googleConnectorBinding?.[connectorSlug]
-      ?? (window as any).__facebookConnectorBinding?.[connectorSlug]
-      ?? (window as any).__shopifyConnectorBinding?.[connectorSlug])?.configKey;
+    const pickerConfigKey = (browserWindow.__googleConnectorBinding?.[connectorSlug]
+      ?? browserWindow.__facebookConnectorBinding?.[connectorSlug]
+      ?? browserWindow.__shopifyConnectorBinding?.[connectorSlug])?.configKey;
     const requiredFields = ((connector?.requiredFields ?? []) as Item[]).filter(
       (f) => !f.secret && !(pickerConfigKey && String(f.key) === pickerConfigKey)
     );
@@ -933,9 +935,9 @@ function adminClientApp() {
     // OAuth connectors (Shopify, Google, etc.)
     if (authMode === "oauth") {
       const slug = String(connector?.slug ?? "");
-      const isGoogle = !!( (window as any).__googleConnectorBinding?.[slug] );
-      const isFacebook = !!( (window as any).__facebookConnectorBinding?.[slug] );
-      const isShopify = !!( (window as any).__shopifyConnectorBinding?.[slug] );
+      const isGoogle = !!( browserWindow.__googleConnectorBinding?.[slug] );
+      const isFacebook = !!( browserWindow.__facebookConnectorBinding?.[slug] );
+      const isShopify = !!( browserWindow.__shopifyConnectorBinding?.[slug] );
       const oauthAccountService = isGoogle ? "google" : isFacebook ? "facebook" : null;
       const oauthPath = isGoogle ? "/oauth/google/account/start" : "/oauth/facebook/account/start";
 
@@ -956,7 +958,7 @@ function adminClientApp() {
         const shopifyConnectionId = String(uiState.drawer.connectionId ?? "");
         void fetchPropertyOptions(shopifyConnectionId, "", slug);
         const shopifyOptions = (uiState.propertyOptions ?? {})[shopifyConnectionId];
-        const configKey = (window as any).__shopifyConnectorBinding?.[slug]?.configKey ?? "shop_domain";
+        const configKey = browserWindow.__shopifyConnectorBinding?.[slug]?.configKey ?? "shop_domain";
         const cfg = (connection?.configSummary ?? {}) as Record<string, string>;
         const currentId = cfg[configKey];
         const currentName = cfg[configKey + "_name"] ?? currentId;
@@ -1004,8 +1006,8 @@ function adminClientApp() {
           const accountId = String(linkedAccount.id);
           const connectorSlug = String(connector?.slug ?? "");
           const connectionId = String(uiState.drawer.connectionId ?? "");
-          const binding = (window as any).__googleConnectorBinding?.[connectorSlug]
-        ?? (window as any).__facebookConnectorBinding?.[connectorSlug];
+          const binding = browserWindow.__googleConnectorBinding?.[connectorSlug]
+        ?? browserWindow.__facebookConnectorBinding?.[connectorSlug];
           const configKey = binding?.configKey;
           const currentValue = configKey
             ? String((connection?.configSummary as Record<string, string>)?.[configKey] ?? "")
@@ -1567,6 +1569,12 @@ function adminClientApp() {
     render();
   }
 
+  async function refreshRuntimeState(): Promise<void> {
+    clearError();
+    uiState.runtimeInventory = await requestJson("/admin/api/coolify/resources");
+    render();
+  }
+
   function renderApps(): string {
     const installs = uiState.appInstalls ?? [];
     const installRows = installs.length
@@ -1608,12 +1616,70 @@ function adminClientApp() {
       </section>`;
   }
 
+  function renderRuntime(): string {
+    const inventory = uiState.runtimeInventory;
+    if (!inventory) {
+      void refreshRuntimeState().catch((error) => showError(String(error)));
+      return `<section class="panel"><div class="loading-panel">Loading Coolify runtime...</div></section>`;
+    }
+
+    const resources = Array.isArray(inventory.resources) ? inventory.resources : [];
+    const counts = inventory.counts && typeof inventory.counts === "object" ? inventory.counts as Item : {};
+    const byStatus = counts.byStatus && typeof counts.byStatus === "object" ? counts.byStatus as Item : {};
+    const statusSummary = Object.entries(byStatus).length
+      ? Object.entries(byStatus).map(([status, count]) => `${h(status)}: ${h(count)}`).join(" / ")
+      : "No status reported";
+    const rows = resources.length
+      ? resources.map((resource) => {
+        const domains = Array.isArray(resource.domains) ? resource.domains : [];
+        const primaryDomain = domains[0] ?? resource.fqdn ?? "";
+        const status = resource.serverStatus ?? resource.status ?? "unknown";
+        return `<tr>
+          <td><strong>${h(resource.name)}</strong><br><span class="muted">${h(resource.uuid)}</span></td>
+          <td>${h(resource.type ?? "resource")}</td>
+          <td>${statusBadge(status)}</td>
+          <td>${primaryDomain ? `<a href="${h(primaryDomain)}" target="_blank" rel="noreferrer">${h(primaryDomain)}</a>` : `<span class="muted">No domain</span>`}</td>
+          <td>${h(resource.buildPack ?? "unknown")}</td>
+          <td>${h(resource.gitBranch ?? "-")}</td>
+          <td>${h(resource.lastOnlineAt ?? resource.updatedAt ?? "-")}</td>
+        </tr>`;
+      }).join("")
+      : `<tr><td colspan="7" class="muted">No Coolify resources returned for this token.</td></tr>`;
+
+    return `<section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Runtime</h2>
+          <p>Current Coolify resources for this gateway deployment.</p>
+        </div>
+        <button class="btn" type="button" data-action="refresh-runtime">Refresh</button>
+      </div>
+      ${inventory.configured === false ? `<div class="error-panel">Coolify inventory is not configured. Set COOLIFY_API_BASE_URL and COOLIFY_API_TOKEN on this gateway.</div>` : ""}
+      ${inventory.error ? `<div class="error-panel">${h(inventory.error)}</div>` : ""}
+      <div class="metrics-grid">
+        <article class="metric"><strong>${h(counts.total ?? resources.length)}</strong><span>Total resources</span></article>
+        <article class="metric"><strong>${h(statusSummary)}</strong><span>Status</span></article>
+        <article class="metric"><strong>${h(inventory.fetchedAt ?? "-")}</strong><span>Fetched</span></article>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Type</th><th>Status</th><th>Domain</th><th>Build</th><th>Branch</th><th>Last online</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </section>`;
+  }
+
   function render(): void {
     document.querySelectorAll<HTMLElement>("[data-view]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.view === uiState.view);
     });
     const hash = uiState.view && uiState.view !== "overview" ? "#" + uiState.view : "#";
-    if (location.hash !== hash) history.replaceState(null, "", hash || "/admin");
+    if (typeof location !== "undefined" && typeof history !== "undefined" && location.hash !== hash) {
+      history.replaceState(null, "", hash || "/admin");
+    }
     if (!uiState.data) {
       appRoot.innerHTML = `<div class="loading-panel">Loading gateway state...</div>`;
       return;
@@ -1625,7 +1691,8 @@ function adminClientApp() {
       connectors: renderConnectors,
       "api-access": renderApiAccess,
       audit: renderAudit,
-      apps: renderApps
+      apps: renderApps,
+      runtime: renderRuntime
     };
     appRoot.innerHTML = (views[uiState.view] ?? renderOverview)();
   }
@@ -1892,8 +1959,8 @@ function adminClientApp() {
     uiState.propertyLoading.add(connectionId);
     render();
     try {
-      const isShopify = !!(window as any).__shopifyConnectorBinding?.[connectorSlug];
-      const isFacebook = !!(window as any).__facebookConnectorBinding?.[connectorSlug];
+      const isShopify = !!browserWindow.__shopifyConnectorBinding?.[connectorSlug];
+      const isFacebook = !!browserWindow.__facebookConnectorBinding?.[connectorSlug];
       let result: Response;
       if (isShopify) {
         result = await fetch("/admin/api/shopify-stores");
@@ -2041,8 +2108,8 @@ function adminClientApp() {
         step: 2
       }));
       const response = await postJson(button.dataset.oauthPath, {});
-      if (response.redirectUrl) {
-        window.location.href = response.redirectUrl as string;
+      if (response.redirectUrl && browserWindow.location) {
+        browserWindow.location.href = response.redirectUrl as string;
       }
       return;
     }
@@ -2085,8 +2152,8 @@ function adminClientApp() {
       const connection = byId("connections", drawer.connectionId);
       const connector = connection ? connectorFor(connection) : undefined;
       const connectorSlug = String(connector?.slug ?? "");
-      const binding = (window as any).__googleConnectorBinding?.[connectorSlug]
-        ?? (window as any).__facebookConnectorBinding?.[connectorSlug];
+      const binding = browserWindow.__googleConnectorBinding?.[connectorSlug]
+        ?? browserWindow.__facebookConnectorBinding?.[connectorSlug];
       const configKey: string = binding?.configKey ?? "";
       const select = document.getElementById(`property-picker-${drawer.connectionId}`) as HTMLSelectElement | null;
       const selectedId = select?.value ?? "";
@@ -2145,15 +2212,15 @@ function adminClientApp() {
       const conn = byId("connections", cId);
       const connector = byId("connectors", String(conn?.connectorId ?? ""));
       const slug = String(connector?.slug ?? "");
-      const binding = (window as any).__googleConnectorBinding?.[slug]
-        ?? (window as any).__facebookConnectorBinding?.[slug]
-        ?? (window as any).__shopifyConnectorBinding?.[slug];
+      const binding = browserWindow.__googleConnectorBinding?.[slug]
+        ?? browserWindow.__facebookConnectorBinding?.[slug]
+        ?? browserWindow.__shopifyConnectorBinding?.[slug];
       if (binding) {
-        const isShopifySlug = !!(window as any).__shopifyConnectorBinding?.[slug];
+        const isShopifySlug = !!browserWindow.__shopifyConnectorBinding?.[slug];
         if (isShopifySlug) {
           void fetchPropertyOptions(cId, "", slug);
         } else {
-          const service = (window as any).__facebookConnectorBinding?.[slug] ? "facebook" : "google";
+          const service = browserWindow.__facebookConnectorBinding?.[slug] ? "facebook" : "google";
           const accts = (uiState.accounts ?? []).filter((a: any) => String(a.service ?? "") === service);
           const linkedAcct = accts.find((a: any) => a.status === "connected") ?? accts[0];
           if (linkedAcct) void fetchPropertyOptions(cId, String(linkedAcct.id), slug);
@@ -2229,6 +2296,11 @@ function adminClientApp() {
       await refreshAppsState();
       return;
     }
+
+    if (action === "refresh-runtime") {
+      await refreshRuntimeState();
+      return;
+    }
     if (action === "toggle-connector" && button.dataset.connectorId) {
       const enabling = button.dataset.enabled === "0";
       await postJson(`/admin/api/connectors/${encodeURIComponent(button.dataset.connectorId)}/toggle`, { enabled: enabling });
@@ -2254,8 +2326,8 @@ function adminClientApp() {
       const shop = prompt("Enter shop domain (e.g. brand.myshopify.com):");
       if (!shop || !shop.trim()) return;
       const result = await postJson("/oauth/shopify/install", { shop: shop.trim() });
-      if (result?.redirectUrl) {
-        window.location.href = result.redirectUrl;
+      if (result?.redirectUrl && browserWindow.location) {
+        browserWindow.location.href = result.redirectUrl;
         return;
       }
       const freshStores = await requestJson("/admin/api/shopify-stores").catch(() => ({ stores: [] }));
@@ -2271,6 +2343,9 @@ function adminClientApp() {
       uiState.view = viewButton.dataset.view;
       if (viewButton.dataset.view === "apps") {
         void refreshAppsState().catch((error: unknown) => showError(error instanceof Error ? error.message : String(error)));
+      }
+      if (viewButton.dataset.view === "runtime") {
+        void refreshRuntimeState().catch((error: unknown) => showError(error instanceof Error ? error.message : String(error)));
       }
       if (viewButton.dataset.view === "connectors") {
         void refreshConnectorsState().catch(() => { /* falls back to state.connectors */ });

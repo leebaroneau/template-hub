@@ -49,15 +49,22 @@ function makeEnumerator(googleAdsDevToken?: string) {
 describe("GooglePropertyEnumerator.listProperties", () => {
   it("returns GA4 properties from analyticsadmin API", async () => {
     const { enumerator } = makeEnumerator();
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        properties: [
-          { name: "properties/111", displayName: "Brand AU", websiteUri: "https://brand.com.au" },
-          { name: "properties/222", displayName: "Brand US", websiteUri: "https://brand.com" }
-        ]
-      })
-    } as unknown as Response);
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          accounts: [{ name: "accounts/123" }]
+        })
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          properties: [
+            { name: "properties/111", displayName: "Brand AU", websiteUri: "https://brand.com.au" },
+            { name: "properties/222", displayName: "Brand US", websiteUri: "https://brand.com" }
+          ]
+        })
+      } as unknown as Response);
 
     const results = await enumerator.listProperties("acct_1", "ga4", new Map(), mockFetch);
 
@@ -74,12 +81,19 @@ describe("GooglePropertyEnumerator.listProperties", () => {
 
   it("marks GA4 property as alreadyClaimed when in claimedMap", async () => {
     const { enumerator } = makeEnumerator();
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        properties: [{ name: "properties/111", displayName: "Brand AU", websiteUri: "https://brand.com.au" }]
-      })
-    } as unknown as Response);
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          accounts: [{ name: "accounts/123" }]
+        })
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          properties: [{ name: "properties/111", displayName: "Brand AU", websiteUri: "https://brand.com.au" }]
+        })
+      } as unknown as Response);
 
     const claimed = new Map([["properties/111", "conn_other"]]);
     const results = await enumerator.listProperties("acct_1", "ga4", claimed, mockFetch);

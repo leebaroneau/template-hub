@@ -21,6 +21,7 @@ Mirror `Haverford-Brands/sales.koenigmachinery.com.au`:
 - React 18 + **React Router 7 framework mode** with `@react-router/fs-routes` file routing
 - Vite build; plain CSS design system (`app/styles/`) in the Koenig sales design language, neutral Haverford accent (`--color-accent`, deep navy; single-variable swap). No Tailwind, no component library, no Hydrogen.
 - Framework mode is retained deliberately (Codex round-1 LOW suggested SPA): it is the intended long-term application foundation and matches Koenig sales exactly, so patterns transfer.
+- **Designated future component library: Base UI** (verified 2026-08-18: v1.0 stable Dec 2025, full-time MUI engineering, shadcn/ui's default since Jul 2026). Adopt its headless primitives when real interactivity lands (wizard, dialogs, menus) — never hand-roll focus traps/keyboard nav. Nothing in the fixture shell needs it yet. TanStack Table is the designated pick if tables grow sorting/filtering against real data. Codex consensus (AGREE, 2026-08-18) conditions: wrap primitives behind product-level modules (`ConfirmDialog`, `ConnectionWizard`) rather than spreading Base UI interfaces through routes; run an RR7 production-SSR hydration test before first adoption; import per-primitive; native HTML for ordinary controls; don't mix with React Aria primitive-by-primitive.
 
 ## Build & dev integration (round-1 HIGH findings)
 

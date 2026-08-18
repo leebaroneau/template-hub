@@ -1,6 +1,8 @@
 import express from "express";
-import type { Request, Response } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { pathToFileURL } from "node:url";
+import { createRequestHandler } from "@react-router/express";
+import type { ServerBuild } from "react-router";
 import { loadConfig } from "./config.js";
 import { actorContext, bearerAuth } from "./auth.js";
 import { SessionCache } from "./session-cache.js";
@@ -37,7 +39,11 @@ import { ConnectorAdapterRegistry } from "./connectors/registry.js";
 interface CreateAppOptions {
   adminBackend?: GatewayConnectionBackend;
   accessStore?: GatewayAccessStore;
+  uiRequestHandler?: RequestHandler;
 }
+
+const BUILD_PATH = "../build/server/index.js";
+const CLIENT_BUILD_PATH = "build/client";
 
 export function createApp(config = loadConfig(), options: CreateAppOptions = {}) {
   const factory = config.composioApiKey
@@ -197,6 +203,22 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
     app.use("/mcp", mcpRouter);
   }
 
+  app.use((req: Request, res: Response, next: express.NextFunction) => {
+    if (!isReservedUiPath(req.path)) {
+      next();
+      return;
+    }
+
+    res.status(404).json({
+      error: "not_found",
+      message: `Gateway route not found: ${req.method} ${req.path}`,
+    });
+  });
+
+  if (options.uiRequestHandler) {
+    app.use(options.uiRequestHandler);
+  }
+
   app.use((err: Error, _req: Request, res: Response, _next: express.NextFunction) => {
     // eslint-disable-next-line no-console
     console.error("[gateway] unhandled error:", err);
@@ -206,7 +228,56 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
   return app;
 }
 
-function main() {
+function isReservedUiPath(requestPath: string): boolean {
+  if (requestPath === "/health") return true;
+  if (requestPath.startsWith("/mcp")) return true;
+
+  return ["/api", "/oauth", "/attribution", "/admin"].some(
+    (prefix) => requestPath === prefix || requestPath.startsWith(`${prefix}/`),
+  );
+}
+
+async function createUiRequestHandler(): Promise<RequestHandler | undefined> {
+  if (process.env.NODE_ENV === "test") return undefined;
+
+  const router = express.Router();
+
+  if (process.env.NODE_ENV === "development") {
+    const { createServer: createViteServer } = await import("vite");
+    const viteDevServer = await createViteServer({
+      appType: "custom",
+      server: { middlewareMode: true },
+    });
+
+    router.use(viteDevServer.middlewares);
+    router.use(
+      createRequestHandler({
+        build: () =>
+          viteDevServer.ssrLoadModule(
+            "virtual:react-router/server-build",
+          ) as Promise<ServerBuild>,
+      }),
+    );
+    return router;
+  }
+
+  router.use(
+    "/assets",
+    express.static(`${CLIENT_BUILD_PATH}/assets`, {
+      immutable: true,
+      maxAge: "1y",
+    }),
+  );
+  router.use(express.static(CLIENT_BUILD_PATH, { maxAge: "1h" }));
+  router.use(
+    createRequestHandler({
+      build: (await import(BUILD_PATH)) as ServerBuild,
+    }),
+  );
+  return router;
+}
+
+async function main() {
   // Keep the process alive on async errors that escaped a route handler.
   // The handlers in forwardJsonRpc catch the common ones; this is a safety net.
   process.on("unhandledRejection", (reason) => {
@@ -219,7 +290,8 @@ function main() {
   });
 
   const config = loadConfig();
-  const app = createApp(config);
+  const uiRequestHandler = await createUiRequestHandler();
+  const app = createApp(config, { uiRequestHandler });
   app.listen(config.port, () => {
     // eslint-disable-next-line no-console
     console.log(
@@ -233,5 +305,5 @@ function isDirectEntry(argvEntry = process.argv[1], moduleUrl = import.meta.url)
 }
 
 if (isDirectEntry()) {
-  main();
+  void main();
 }

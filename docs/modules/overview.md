@@ -28,4 +28,5 @@ Tile visibility only. Admin tier sees all tiles + this module's Permissions tab;
 - Does the launcher include non-Coolify destinations (e.g. external SaaS shortcuts)?
 
 ## Changelog
+- 2026-08-18 — Implemented the fixture-backed app launcher and module-owned visibility data port.
 - 2026-08-18 — Created. Overview redefined from "status cards" to Coolify app launcher (Lee, review round 1).

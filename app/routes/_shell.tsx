@@ -1,14 +1,14 @@
-import { NavLink, Outlet } from "react-router";
-
-const navigation = [
-  { label: "Overview", to: "/", end: true },
-  { label: "Sites", to: "/sites", end: false },
-  { label: "Connections", to: "/connections", end: false },
-  { label: "Agents", to: "/agents", end: false },
-  { label: "Access", to: "/access", end: false },
-];
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { MODULES } from "~/modules/registry";
 
 export default function HubShell() {
+  const { pathname } = useLocation();
+
+  const moduleIsActive = (moduleId: string, entryPath: string) => {
+    if (moduleId === "overview") return pathname === "/" || pathname.startsWith("/overview/");
+    return pathname === entryPath || pathname.startsWith(`${entryPath}/`);
+  };
+
   return (
     <div className="app-shell">
       <header className="app-shell__header">
@@ -18,16 +18,20 @@ export default function HubShell() {
             <span>Hub</span>
           </NavLink>
           <nav className="topbar__nav" aria-label="Primary navigation">
-            {navigation.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => isActive ? "topbar__link is-active" : "topbar__link"}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {MODULES.map((module) => {
+              const isActive = moduleIsActive(module.id, module.entryPath);
+              return (
+                <Link
+                  key={module.id}
+                  to={module.entryPath}
+                  className={isActive ? "topbar__link is-active" : "topbar__link"}
+                  title={module.description}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {module.label}
+                </Link>
+              );
+            })}
           </nav>
           <span className="topbar__context">Haverford estate</span>
         </div>

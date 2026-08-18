@@ -17,7 +17,7 @@ export default function NotFound() {
       />
       <div className="empty-state">
         <h2>Nothing lives here</h2>
-        <p>Hub pages cover sites, connections, agents and access.</p>
+        <p>Hub pages cover the Overview, MCP, API and Sites modules.</p>
         <a className="button" href="/">Return to overview</a>
       </div>
     </section>

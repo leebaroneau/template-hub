@@ -27,4 +27,5 @@ MCP-specific: connection allow-lists (domain/user) + tool scopes. Distinct from 
 - Per-user tool visibility vs. per-scope only?
 
 ## Changelog
+- 2026-08-18 — Implemented People, Clients, Connection tokens, Tools and Permissions routes over a module-owned fixture adapter.
 - 2026-08-18 — Created. Replaced the "Agents = MachineClient" model after Lee's review: individuals connecting to the MCP are the primary case; module renamed Agents → MCP.

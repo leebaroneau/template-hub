@@ -26,4 +26,5 @@ API-specific: scope grants per client (`gatewayApiScopes`). Distinct from MCP al
 - Should auth-gate (human) API calls appear in the same access log view or a separate one?
 
 ## Changelog
+- 2026-08-18 — Implemented clients/keys, access logs, audit and the live `gatewayApiScopes` matrix over a module-owned fixture adapter.
 - 2026-08-18 — Created (Lee, review round 1: API split out as its own module with keys, access logs, and audit).

@@ -1,5 +1,1 @@
-import { Outlet } from "react-router";
-
-export default function SitesLayout() {
-  return <Outlet />;
-}
+export { default } from "~/modules/sites/components/sites-layout";

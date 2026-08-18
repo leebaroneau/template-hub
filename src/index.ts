@@ -185,6 +185,13 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
 
   if (cache) {
     const mcpRouter = express.Router();
+    mcpRouter.use((req, _res, next) => {
+      if ((req.method === "GET" || req.method === "HEAD") && explicitlyAcceptsHtml(req)) {
+        next("router");
+        return;
+      }
+      next();
+    });
     mcpRouter.use(express.json({ limit: "1mb" }));
     mcpRouter.use(bearerAuth(config.gatewayBearer));
     mcpRouter.use(actorContext(config.brandSlug));
@@ -204,7 +211,7 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
   }
 
   app.use((req: Request, res: Response, next: express.NextFunction) => {
-    if (!isReservedUiPath(req.path)) {
+    if (!isReservedUiRequest(req)) {
       next();
       return;
     }
@@ -228,13 +235,24 @@ export function createApp(config = loadConfig(), options: CreateAppOptions = {})
   return app;
 }
 
-function isReservedUiPath(requestPath: string): boolean {
+function isReservedUiRequest(req: Request): boolean {
+  const requestPath = req.path;
   if (requestPath === "/health") return true;
+  if (requestPath === "/mcp" && (req.method === "GET" || req.method === "HEAD") && explicitlyAcceptsHtml(req)) {
+    return false;
+  }
   if (requestPath.startsWith("/mcp")) return true;
 
   return ["/api", "/oauth", "/attribution", "/admin"].some(
     (prefix) => requestPath === prefix || requestPath.startsWith(`${prefix}/`),
   );
+}
+
+function explicitlyAcceptsHtml(req: Request): boolean {
+  const listsHtml = (req.get("Accept") ?? "")
+    .split(",")
+    .some((value) => value.trim().toLowerCase().startsWith("text/html"));
+  return listsHtml && req.accepts("html") === "html";
 }
 
 async function createUiRequestHandler(): Promise<RequestHandler | undefined> {

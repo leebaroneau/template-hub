@@ -8,7 +8,7 @@ build/
 !.env.example
 coverage/
 *.log
-data/
+/data/
 .worktrees/
 config/dev-api-apps.manifest.json
 .gstack/

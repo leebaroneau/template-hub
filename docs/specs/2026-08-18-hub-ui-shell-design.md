@@ -102,3 +102,14 @@ Left menu splits the two concerns Codex flagged as conflated:
 ## Rollout
 
 Branch `story/44-hub-ui-shell` → PR → Coolify PR preview is the review surface. Merge only after Lee has clicked through the preview and confirmed the model matches intent.
+
+## Revision 2 — module structure (Lee, 2026-08-18 review)
+
+Supersedes the five-section IA above. Four self-contained modules under `app/modules/<name>/` (own routes, components, data port), top bar rendered from a `MODULES[]` registry. **Permissions are per-module** (each module gets its own Permissions tab), not a central module — the shapes differ per module.
+
+1. **overview** — Coolify app launcher: every app as a clickable tile (name, health, URL), the successor of the old app-Gateway service directory. Permissions facet: tile visibility by tier (Admin/User for approved domains) + per-email app grants.
+2. **mcp** — mirrors `GatewayMcpActor`: People (auth-gate emails: domain, last used), API clients, connection tokens; current tools list (`gatewayMcpTools`); Permissions tab: domain/user allow-lists + tool scopes.
+3. **api** — API clients + keys (issue/rotate/revoke stubs), access logs (`RecordApiUsage`), change audit (`AuditEvent`); Permissions tab: scope matrix (`gatewayApiScopes`).
+4. **sites** — sites (brand+region+domains) with their connections (real domain: brand+region+connector; connectors: Shopify, GSC, Meta Ads, Klaviyo, Outlook, Pipedrive); "Company-wide" group for connections bound to no site; add-connection stub; per-site Apps panel retained.
+
+Agents/Access/Connections as top-level sections are removed; their content is absorbed per the mapping above.

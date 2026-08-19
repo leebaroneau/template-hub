@@ -3,9 +3,10 @@ FROM node:20-bookworm-slim AS builder
 RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY package.json package-lock.json* tsconfig.json ./
+COPY package.json package-lock.json* tsconfig.json tsconfig.app.json react-router.config.ts vite.config.ts ./
 RUN npm install --no-audit --no-fund
 COPY src ./src
+COPY app ./app
 RUN npm run build
 
 FROM node:20-bookworm-slim AS runner
@@ -16,6 +17,7 @@ ENV NODE_ENV=production
 COPY package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/build ./build
 RUN mkdir -p /data && chown node:node /data
 
 USER node

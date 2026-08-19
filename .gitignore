@@ -1,12 +1,14 @@
 node_modules/
 dist/
+build/
+.react-router/
 .env
 .env.local
 .env.*
 !.env.example
 coverage/
 *.log
-data/
+/data/
 .worktrees/
 config/dev-api-apps.manifest.json
 .gstack/
